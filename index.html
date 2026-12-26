@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>تلاتة في شات واحد</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#111318; --panel:#1a1d24; --panel2:#22262f; --text:#e9eaee; --muted:#9aa0ab; --border:#2c313b;
+    --user:#2f6fed; --claude:#d97757; --gpt:#10a37f; --gemini:#4f8ff7; --danger:#e5484d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;font-size:16px}
+  body{display:flex;flex-direction:column;height:100dvh}
+  header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--panel)}
+  header h1{font-size:17px;margin:0;flex:1}
+  button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px 12px;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  button.primary{background:var(--user);border-color:var(--user);color:#fff}
+  .icon-btn{padding:6px 10px}
+  #chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+  .empty{margin:auto;text-align:center;color:var(--muted);max-width:420px;line-height:1.8}
+  .msg{border-radius:14px;padding:10px 12px;line-height:1.7;background:var(--panel);border:1px solid var(--border);
+    overflow-wrap:anywhere;position:relative}
+  .msg.user{background:var(--user);border-color:var(--user);color:#fff;align-self:flex-start;max-width:88%}
+  .msg .who{font-size:13px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .msg .who .dot{width:9px;height:9px;border-radius:50%}
+  .msg.claude{border-top:3px solid var(--claude)} .msg.claude .dot{background:var(--claude)}
+  .msg.gpt{border-top:3px solid var(--gpt)} .msg.gpt .dot{background:var(--gpt)}
+  .msg.gemini{border-top:3px solid var(--gemini)} .msg.gemini .dot{background:var(--gemini)}
+  .msg.error{border-top-color:var(--danger)}
+  .msg .meta{font-size:11px;color:var(--muted);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
+  .msg .meta button{font-size:11px;padding:2px 8px;border-radius:6px}
+  .msg pre{background:#0b0c10;border-radius:8px;padding:10px;overflow-x:auto;direction:ltr;text-align:left;font-size:13px}
+  .msg code{font-family:Consolas,monospace;font-size:.92em;background:#0b0c10;padding:1px 5px;border-radius:5px}
+  .msg pre code{padding:0;background:none}
+  .msg p{margin:.3em 0}
+  .msg ul,.msg ol{margin:.3em 0;padding-inline-start:1.4em}
+  .msg h3,.msg h4{margin:.5em 0 .2em;font-size:1em}
+  .typing{color:var(--muted);font-style:italic}
+  /* ردود الجولة جنب بعض */
+  .round{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(85%,1fr);gap:10px;overflow-x:auto;
+    scroll-snap-type:x mandatory;padding-bottom:4px}
+  .round > .msg{scroll-snap-align:start}
+  @media (min-width:900px){ .round{grid-auto-columns:1fr} }
+  .round-label{font-size:12px;color:var(--muted);margin:-4px 2px}
+  footer{border-top:1px solid var(--border);background:var(--panel);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+  .chip{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:14px;cursor:pointer;user-select:none;background:var(--panel2)}
+  .chip input{margin:0}
+  .chip.claude{border-color:var(--claude)} .chip.gpt{border-color:var(--gpt)} .chip.gemini{border-color:var(--gemini)}
+  .row{display:flex;gap:8px;align-items:flex-end}
+  textarea{flex:1;resize:none;min-height:44px;max-height:160px;font:inherit;color:var(--text);background:var(--bg);
+    border:1px solid var(--border);border-radius:12px;padding:10px}
+  .actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  /* الإعدادات */
+  dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:16px;width:min(560px,94vw);padding:0}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  .dlg-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)}
+  .dlg-body{padding:12px 14px;max-height:70vh;overflow-y:auto}
+  fieldset{border:1px solid var(--border);border-radius:12px;margin:0 0 12px;padding:10px 12px}
+  legend{padding:0 6px;font-weight:700}
+  label.f{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+  input[type=text],input[type=password],input[type=number]{width:100%;font:inherit;color:var(--text);background:var(--bg);
+    border:1px solid var(--border);border-radius:10px;padding:8px 10px;direction:ltr;text-align:left}
+  .hint{font-size:12px;color:var(--muted);line-height:1.7}
+  .hint a{color:var(--gemini)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .dlg-foot{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--border)}
+  #cost{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>تلاتة في شات واحد</h1>
+  <span id="cost" title="تكلفة تقريبية للمحادثة دي"></span>
+  <button class="icon-btn" id="btnExport" title="حفظ المحادثة كملف">⤓</button>
+  <button class="icon-btn" id="btnClear" title="محادثة جديدة">🗑</button>
+  <button class="icon-btn" id="btnSettings" title="الإعدادات">⚙</button>
+</header>
+
+<main id="chat"></main>
+
+<footer>
+  <div class="chips" id="chips"></div>
+  <div class="row">
+    <textarea id="input" rows="1" placeholder="اكتب سؤالك للتلاتة..." dir="auto"></textarea>
+    <button class="primary" id="btnSend">إرسال</button>
+  </div>
+  <div class="actions">
+    <button id="btnDebate" title="كل واحد يقرا ردود التانيين ويرد عليها، بالدور">🗣 خليهم يتناقشوا</button>
+    <button id="btnStop" disabled>⏹ وقف</button>
+  </div>
+</footer>
+
+<dialog id="settings">
+  <div class="dlg-head"><strong>الإعدادات</strong><button class="icon-btn" id="btnCloseSettings">✕</button></div>
+  <div class="dlg-body" id="settingsBody"></div>
+  <div class="dlg-foot">
+    <button id="btnSaveSettings" class="primary">حفظ</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+// ===== الموديلات =====
+const PROVIDERS = {
+  claude: { name: "Claude", defaultModel: "claude-haiku-5-5", price: [0.10, 0.50],
+    keyHint: 'من <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> ← API Keys' },
+  gpt: { name: "ChatGPT", defaultModel: "gpt-6-luna", price: [0.10, 0.50],
+    keyHint: 'من <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a> ← API keys' },
+  gemini: { name: "Gemini", defaultModel: "gemini-2.5-flash-lite", price: [0, 0],
+    keyHint: 'من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a> ← Get API key (فيه نسخة مجانية)' },
+};
+const ORDER = ["claude", "gpt", "gemini"];
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const USER_NAME_DEFAULT = "رحيم";
+
+// ===== التخزين =====
+const LS = { settings: "mac.settings.v1", chat: "mac.chat.v1" };
+function loadJSON(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
+let settings = Object.assign({
+  userName: USER_NAME_DEFAULT,
+  keys: { claude: "", gpt: "", gemini: "" },
+  models: { claude: PROVIDERS.claude.defaultModel, gpt: PROVIDERS.gpt.defaultModel, gemini: PROVIDERS.gemini.defaultModel },
+  prices: { claude: PROVIDERS.claude.price, gpt: PROVIDERS.gpt.price, gemini: PROVIDERS.gemini.price },
+  enabled: { claude: true, gpt: true, gemini: true },
+  maxTokens: 2000,
+  extra: "رد بالعامية المصرية لو السؤال بالعربي، وخلّي ردك مختصر وواضح.",
+}, loadJSON(LS.settings, {}));
+// chat: [{id, round, speaker:'user'|provider, text, usage?, error?}]
+let chat = loadJSON(LS.chat, []);
+function saveSettings(){ localStorage.setItem(LS.settings, JSON.stringify(settings)); }
+function saveChat(){ localStorage.setItem(LS.chat, JSON.stringify(chat.filter(m => !m.pending))); }
+
+// ===== بناء المحادثة لكل موديل =====
+function label(speaker){ return speaker === "user" ? (settings.userName || USER_NAME_DEFAULT) : PROVIDERS[speaker].name; }
+function systemPrompt(me){
+  const others = ORDER.filter(p => p !== me).map(p => PROVIDERS[p].name).join(" و");
+  return `انت ${PROVIDERS[me].name}، في شات جماعي فيه ${settings.userName || USER_NAME_DEFAULT} (صاحب الشات) ومعاك ${others}.
+كل رسالة من حد غيرك بتوصلك وقبلها اسمه بين قوسين مربعين، زي [${PROVIDERS[ORDER.find(p=>p!==me)].name}].
+رد باسمك انت بس، وما تكتبش اسمك في أول الرد. لو حد من التانيين قال حاجة غلط أو ناقصة، قول كده بوضوح وبأدب، ولو متفق قول باختصار وزوّد حاجة جديدة بدل ما تكرر.
+${settings.extra || ""}`.trim();
+}
+// أي رسالة مش من الموديل نفسه بتروح له كـ user، ورسايله هو كـ assistant
+function viewFor(me){
+  const out = [];
+  for (const m of chat){
+    if (m.pending || m.error || !m.text) continue;
+    const role = m.speaker === me ? "assistant" : "user";
+    const text = m.speaker === me ? m.text : `[${label(m.speaker)}]: ${m.text}`;
+    const last = out[out.length - 1];
+    if (last && last.role === role) last.text += "\n\n" + text; else out.push({ role, text });
+  }
+  // لازم آخر رسالة تكون من غيره
+  if (out.length && out[out.length - 1].role === "assistant") out.push({ role: "user", text: "[النظام]: كمّل أو علّق على اللي فوق." });
+  if (out.length && out[0].role === "assistant") out.unshift({ role: "user", text: "[النظام]: بداية الشات." });
+  return out;
+}
+
+// ===== استدعاء الـAPI =====
+function apiError(r, j){
+  const raw = j.error?.message || `HTTP ${r.status}`;
+  const why = r.status === 401 || r.status === 403 ? "المفتاح غلط أو مش متفعّل."
+    : r.status === 429 ? "خلصت الحدود المسموحة دلوقتي (الحد المجاني أو الرصيد). استنى شوية أو اشحن رصيد."
+    : r.status === 404 ? "اسم الموديل مش موجود. غيّره من الإعدادات."
+    : r.status === 400 && /credit|balance|billing/i.test(raw) ? "الرصيد خلص. اشحن من صفحة الـBilling."
+    : "";
+  return new Error((why ? why + " " : "") + "(" + raw + ")");
+}
+async function callClaude(view, signal){
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", signal,
+    headers: { "content-type": "application/json", "x-api-key": settings.keys.claude,
+      "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+    body: JSON.stringify({ model: settings.models.claude, max_tokens: Number(settings.maxTokens) || 2000,
+      system: systemPrompt("claude"), messages: view.map(m => ({ role: m.role, content: m.text })) }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw apiError(r, j);
+  const text = (j.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+  return { text, usage: { in: j.usage?.input_tokens || 0, out: j.usage?.output_tokens || 0 } };
+}
+async function callGPT(view, signal){
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST", signal,
+    headers: { "content-type": "application/json", "authorization": "Bearer " + settings.keys.gpt },
+    body: JSON.stringify({ model: settings.models.gpt, reasoning_effort: "low",
+      messages: [{ role: "system", content: systemPrompt("gpt") }, ...view.map(m => ({ role: m.role, content: m.text }))] }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw apiError(r, j);
+  return { text: (j.choices?.[0]?.message?.content || "").trim(),
+    usage: { in: j.usage?.prompt_tokens || 0, out: j.usage?.completion_tokens || 0 } };
+}
+async function callGemini(view, signal){
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.models.gemini)}:generateContent`;
+  const r = await fetch(url, {
+    method: "POST", signal,
+    headers: { "content-type": "application/json", "x-goog-api-key": settings.keys.gemini },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt("gemini") }] },
+      contents: view.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })),
+      generationConfig: { maxOutputTokens: Number(settings.maxTokens) || 2000 } }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw apiError(r, j);
+  const parts = j.candidates?.[0]?.content?.parts || [];
+  const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join("").trim();
+  if (!text && j.candidates?.[0]?.finishReason) throw new Error("مفيش رد (" + j.candidates[0].finishReason + ")");
+  return { text, usage: { in: j.usageMetadata?.promptTokenCount || 0, out: (j.usageMetadata?.candidatesTokenCount || 0) + (j.usageMetadata?.thoughtsTokenCount || 0) } };
+}
+const CALL = { claude: callClaude, gpt: callGPT, gemini: callGemini };
+
+async function ask(provider, round, signal){
+  const msg = { id: uid(), round, speaker: provider, text: "", pending: true };
+  const view = viewFor(provider);          // اللي قبل الرد ده بس
+  chat.push(msg); render();
+  try {
+    if (!settings.keys[provider]) throw new Error("مفيش مفتاح API. حطه من ⚙ الإعدادات.");
+    const res = await CALL[provider](view, signal);
+    msg.text = res.text || "(رد فاضي)"; msg.usage = res.usage; msg.model = settings.models[provider];
+  } catch (e) {
+    msg.error = true; msg.text = e.name === "AbortError" ? "اتوقف." : "حصلت مشكلة: " + e.message;
+  }
+  msg.pending = false; saveChat(); render();
+}
+
+// ===== الإرسال والنقاش =====
+let controller = null;
+function busy(on){
+  for (const id of ["btnSend", "btnDebate"]) document.getElementById(id).disabled = on;
+  document.getElementById("btnStop").disabled = !on;
+}
+function active(){ return ORDER.filter(p => settings.enabled[p]); }
+function nextRound(){ return (chat.reduce((a, m) => Math.max(a, m.round || 0), 0)) + 1; }
+
+async function send(){
+  const box = document.getElementById("input");
+  const text = box.value.trim();
+  const who = active();
+  if (!text) return;
+  if (!who.length) return alert("اختار واحد على الأقل يرد.");
+  box.value = ""; autosize();
+  chat.push({ id: uid(), round: nextRound(), speaker: "user", text });
+  const round = nextRound();
+  saveChat(); render();
+  controller = new AbortController(); busy(true);
+  // التلاتة بيردوا في نفس الوقت على سؤالك، وكل واحد مش شايف رد التانيين لسه
+  await Promise.all(who.map(p => ask(p, round, controller.signal)));
+  controller = null; busy(false);
+}
+
+async function debate(){
+  const who = active();
+  if (who.length < 2) return alert("النقاش محتاج اتنين على الأقل.");
+  if (!chat.some(m => m.speaker !== "user")) return alert("ابعت سؤال الأول.");
+  const round = nextRound();
+  controller = new AbortController(); busy(true);
+  // بالدور: كل واحد بيشوف كل اللي اتقال قبله، حتى رد اللي لسه رد في الجولة دي
+  for (const p of who){
+    if (controller.signal.aborted) break;
+    await ask(p, round, controller.signal);
+  }
+  controller = null; busy(false);
+}
+
+// ===== العرض =====
+function esc(s){ return s.replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+function md(src){
+  const blocks = [];
+  let s = src.replace(/```[\w+-]*\n?([\s\S]*?)```/g, (_, code) => { blocks.push(code); return `\u0000${blocks.length - 1}\u0000`; });
+  s = esc(s);
+  s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>")
+       .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+       .replace(/^#{1,6}\s+(.+)$/gm, "<h4>$1</h4>");
+  const lines = s.split("\n"); const out = []; let list = null;
+  for (const line of lines){
+    const ul = line.match(/^\s*[-*•]\s+(.*)$/), ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    const kind = ul ? "ul" : ol ? "ol" : null;
+    if (kind){
+      if (list !== kind){ if (list) out.push(`</${list}>`); out.push(`<${kind}>`); list = kind; }
+      out.push(`<li>${(ul || ol)[1]}</li>`);
+    } else {
+      if (list){ out.push(`</${list}>`); list = null; }
+      out.push(/^\u0000\d+\u0000$/.test(line.trim()) ? line.trim() : line.trim() ? `<p>${line}</p>` : "");
+    }
+  }
+  if (list) out.push(`</${list}>`);
+  return out.join("").replace(/\u0000(\d+)\u0000/g, (_, i) => `<pre><code>${esc(blocks[i])}</code></pre>`);
+}
+function bubble(m){
+  const el = document.createElement("div");
+  el.className = `msg ${m.speaker}${m.error ? " error" : ""}`;
+  el.dir = "auto";
+  if (m.speaker === "user"){ el.innerHTML = md(m.text); return el; }
+  const head = `<div class="who"><span class="dot"></span>${esc(PROVIDERS[m.speaker].name)}</div>`;
+  if (m.pending){ el.innerHTML = head + `<div class="typing">بيكتب...</div>`; return el; }
+  let meta = "";
+  if (m.usage){
+    meta = `<div class="meta"><span>${esc(m.model || "")}</span><span>${m.usage.in}+${m.usage.out} توكن</span><button data-copy="${m.id}">نسخ</button></div>`;
+  }
+  el.innerHTML = head + `<div>${m.error ? esc(m.text) : md(m.text)}</div>` + meta;
+  return el;
+}
+function render(){
+  const box = document.getElementById("chat");
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.innerHTML = "";
+  if (!chat.length){
+    const missing = ORDER.filter(p => !settings.keys[p]).map(p => PROVIDERS[p].name);
+    box.innerHTML = `<div class="empty">اسأل سؤال وهيردوا عليك التلاتة جنب بعض.<br>بعدها دوس «خليهم يتناقشوا» وكل واحد هيرد على التانيين.` +
+      (missing.length ? `<br><br>لسه محتاج مفاتيح: ${esc(missing.join("، "))}. افتح ⚙ الإعدادات.` : "") + `</div>`;
+  }
+  // تجميع الردود اللي في نفس الجولة جنب بعض
+  let i = 0;
+  while (i < chat.length){
+    const m = chat[i];
+    if (m.speaker === "user"){ box.appendChild(bubble(m)); i++; continue; }
+    const group = [];
+    while (i < chat.length && chat[i].speaker !== "user" && chat[i].round === m.round){ group.push(chat[i]); i++; }
+    if (group.length === 1){ box.appendChild(bubble(group[0])); continue; }
+    const wrap = document.createElement("div"); wrap.className = "round";
+    group.forEach(g => wrap.appendChild(bubble(g)));
+    box.appendChild(wrap);
+  }
+  if (nearBottom || chat.some(m => m.pending)) box.scrollTop = box.scrollHeight;
+  updateCost();
+}
+function updateCost(){
+  let usd = 0;
+  for (const m of chat){ if (!m.usage) continue;
+    const [pi, po] = settings.prices[m.speaker] || [0, 0];
+    usd += (m.usage.in * pi + m.usage.out * po) / 1e6; }
+  document.getElementById("cost").textContent = usd ? `≈ $${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(3)}` : "";
+}
+function renderChips(){
+  const c = document.getElementById("chips"); c.innerHTML = `<span class="hint">مين يرد:</span>`;
+  for (const p of ORDER){
+    const l = document.createElement("label"); l.className = "chip " + p;
+    l.innerHTML = `<input type="checkbox" ${settings.enabled[p] ? "checked" : ""}> ${PROVIDERS[p].name}`;
+    l.querySelector("input").onchange = e => { settings.enabled[p] = e.target.checked; saveSettings(); };
+    c.appendChild(l);
+  }
+}
+
+// ===== الإعدادات =====
+function openSettings(){
+  const b = document.getElementById("settingsBody");
+  b.innerHTML = `
+    <fieldset><legend>اسمك</legend>
+      <input type="text" id="s_name" dir="auto" style="direction:rtl;text-align:right" value="${esc(settings.userName || "")}">
+    </fieldset>` + ORDER.map(p => `
+    <fieldset><legend>${PROVIDERS[p].name}</legend>
+      <label class="f">مفتاح الـAPI</label>
+      <input type="password" id="s_key_${p}" autocomplete="off" value="${esc(settings.keys[p] || "")}" placeholder="الصق المفتاح هنا">
+      <div class="hint">${PROVIDERS[p].keyHint}</div>
+      <label class="f">اسم الموديل</label>
+      <input type="text" id="s_model_${p}" value="${esc(settings.models[p] || "")}" placeholder="${PROVIDERS[p].defaultModel}">
+      <div class="two">
+        <div><label class="f">سعر الإدخال $/مليون توكن</label><input type="number" step="0.01" id="s_pi_${p}" value="${settings.prices[p][0]}"></div>
+        <div><label class="f">سعر الإخراج $/مليون توكن</label><input type="number" step="0.01" id="s_po_${p}" value="${settings.prices[p][1]}"></div>
+      </div>
+    </fieldset>`).join("") + `
+    <fieldset><legend>عام</legend>
+      <label class="f">أقصى طول للرد (توكن)</label>
+      <input type="number" id="s_max" value="${settings.maxTokens}">
+      <label class="f">تعليمات زيادة للتلاتة</label>
+      <input type="text" id="s_extra" dir="auto" style="direction:rtl;text-align:right" value="${esc(settings.extra || "")}">
+      <p class="hint">المفاتيح بتتحفظ على المتصفح ده بس (localStorage)، ومش بتتبعت غير لـAnthropic وOpenAI وGoogle نفسهم. ما تفتحش الصفحة دي من موبايل حد تاني وتسيب مفاتيحك عليه.</p>
+    </fieldset>`;
+  document.getElementById("settings").showModal();
+}
+function saveSettingsForm(){
+  const v = id => document.getElementById(id).value.trim();
+  settings.userName = v("s_name") || USER_NAME_DEFAULT;
+  for (const p of ORDER){
+    settings.keys[p] = v(`s_key_${p}`);
+    settings.models[p] = v(`s_model_${p}`) || PROVIDERS[p].defaultModel;
+    settings.prices[p] = [Number(v(`s_pi_${p}`)) || 0, Number(v(`s_po_${p}`)) || 0];
+  }
+  settings.maxTokens = Number(v("s_max")) || 2000;
+  settings.extra = v("s_extra");
+  saveSettings(); document.getElementById("settings").close(); render();
+}
+
+// ===== حفظ المحادثة =====
+function exportChat(){
+  const txt = chat.filter(m => !m.pending).map(m => `### ${label(m.speaker)}\n\n${m.text}\n`).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([txt], { type: "text/markdown" }));
+  a.download = `chat-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.md`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ===== ربط الأزرار =====
+const input = document.getElementById("input");
+function autosize(){ input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; }
+input.addEventListener("input", autosize);
+input.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
+document.getElementById("btnSend").onclick = send;
+document.getElementById("btnDebate").onclick = debate;
+document.getElementById("btnStop").onclick = () => controller?.abort();
+document.getElementById("btnSettings").onclick = openSettings;
+document.getElementById("btnCloseSettings").onclick = () => document.getElementById("settings").close();
+document.getElementById("btnSaveSettings").onclick = saveSettingsForm;
+document.getElementById("btnExport").onclick = exportChat;
+document.getElementById("btnClear").onclick = () => { if (confirm("تبدأ محادثة جديدة؟ القديمة هتتمسح.")) { chat = []; saveChat(); render(); } };
+document.getElementById("chat").addEventListener("click", e => {
+  const id = e.target.dataset?.copy; if (!id) return;
+  const m = chat.find(x => x.id === id); if (m) navigator.clipboard?.writeText(m.text).then(() => { e.target.textContent = "اتنسخ"; });
+});
+
+renderChips(); render();
+if (!ORDER.some(p => settings.keys[p])) openSettings();
+</script>
+</body>
+</html>
