@@ -7,6 +7,7 @@
 <title>تلاتة في شات واحد</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root{
     --bg:#111318; --panel:#1a1d24; --panel2:#22262f; --text:#e9eaee; --muted:#9aa0ab; --border:#2c313b;
@@ -78,6 +79,7 @@
 <header>
   <h1>تلاتة في شات واحد</h1>
   <span id="cost" title="تكلفة تقريبية للمحادثة دي"></span>
+  <button class="icon-btn" id="btnInstall" title="ثبّت الـapp" hidden>📲</button>
   <button class="icon-btn" id="btnExport" title="حفظ المحادثة كملف">⤓</button>
   <button class="icon-btn" id="btnClear" title="محادثة جديدة">🗑</button>
   <button class="icon-btn" id="btnSettings" title="الإعدادات">⚙</button>
@@ -413,6 +415,17 @@ document.getElementById("chat").addEventListener("click", e => {
   const id = e.target.dataset?.copy; if (!id) return;
   const m = chat.find(x => x.id === id); if (m) navigator.clipboard?.writeText(m.text).then(() => { e.target.textContent = "اتنسخ"; });
 });
+
+// ===== التثبيت كتطبيق =====
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; document.getElementById("btnInstall").hidden = false; });
+document.getElementById("btnInstall").onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null;
+  document.getElementById("btnInstall").hidden = true;
+};
+window.addEventListener("appinstalled", () => { document.getElementById("btnInstall").hidden = true; });
 
 renderChips(); render();
 if (!ORDER.some(p => settings.keys[p])) openSettings();

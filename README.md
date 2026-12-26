@@ -6,7 +6,7 @@
 
 ## الملفات
 - `index.html`: الـapp كله.
-- `manifest.json` و`icon.svg`: عشان تقدر تضيفه للشاشة الرئيسية زي التطبيق.
+- `manifest.json` و`sw.js` والأيقونات: عشان يتثبّت على الموبايل كتطبيق.
 
 ## الموديلات الافتراضية (تقدر تغيّرها من ⚙)
 | | الموديل | السعر لكل مليون توكن (إدخال / إخراج) |
@@ -26,6 +26,6 @@
 1. اعمل repo جديد public على GitHub، مثلًا `multi-ai-chat`.
 2. Add file ← Upload files، وارفع التلات ملفات.
 3. Settings ← Pages ← Branch: `main` ← Save.
-4. افتح `https://USERNAME.github.io/multi-ai-chat/` من Chrome على الموبايل، ومن ⋮ اختار «إضافة إلى الشاشة الرئيسية».
+4. افتح `https://USERNAME.github.io/multi-ai-chat/` من Chrome على الموبايل، ودوس 📲 فوق أو من ⋮ اختار «تثبيت التطبيق».
 
 الصفحة نفسها مفيهاش أي مفتاح، فمفيش مشكلة إن الـrepo يكون public.
